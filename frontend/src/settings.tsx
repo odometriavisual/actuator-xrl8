@@ -8,10 +8,14 @@ export type SettingsArgsType = {
 };
 
 export function Settings({lastTrajectory}: SettingsArgsType) {
-  const { nodes, setNodes, encoder_host } = useTrajetoria();
+  const { nodes, setNodes, encoder_host, g0_speed } = useTrajetoria();
 
   function set_encoder_host(host: string) {
     socket.emit("set_encoder_host", host);
+  }
+
+  function set_g0_speed(s: number) {
+    socket.emit("set_g0_speed", s);
   }
 
   function download_trajectory() {
@@ -56,12 +60,19 @@ export function Settings({lastTrajectory}: SettingsArgsType) {
 
         <hr/>
 
-        <section>
-          <span>IP do encoder </span>
+        <section class="subgrid2">
           <label>
+            <span>IP do encoder </span>
             <input type="text" onInput={ev => set_encoder_host((ev.target as any).value)} value={encoder_host} />
           </label>
 
+          <label>
+            <span>Velocidade padrão (mm/s) </span>
+            <input type="number" step="0.2" onChange={ev => set_g0_speed(parseFloat((ev.target as any).value))} value={g0_speed} />
+          </label>
+        </section>
+
+        <section>
           {lastTrajectory !== undefined?
               <a class="last-trajectory" href={`/dl/gravacao-${lastTrajectory}.npz`}>
                 <span>Baixar gravação da última trajetória realizada</span>

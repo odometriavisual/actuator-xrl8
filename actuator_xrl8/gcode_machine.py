@@ -11,6 +11,7 @@ class NullGcodeMachine:
         self.pos = np.array([0, 0], dtype=float)
         self.pause_requested = False
         self.calibrated = False
+        self.g0_speed = 10
         self.encoder = EncoderApi("virtual-encoder.local")
 
     def is_calibrated(self):

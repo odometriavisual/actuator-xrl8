@@ -69,6 +69,10 @@ def main():
     def set_encoder_host(host):
         app.set_encoder_host(host)
 
+    @ws.on("set_g0_speed")
+    def set_g0_speed(s):
+        app.set_g0_speed(s)
+
     def send_status():
         last_status = app.get_status()
 

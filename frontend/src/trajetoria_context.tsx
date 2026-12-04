@@ -9,6 +9,7 @@ export type TrajetoriaContextType = {
   setNodes: Dispatch<StateUpdater<TrajetoriaNode[]>>,
   getNextNodeId: () => number,
   encoder_host: string,
+  g0_speed: number,
   setEncoder_host: Dispatch<StateUpdater<string>>,
 };
 
@@ -19,6 +20,7 @@ export const TrajetoriaContext = createContext<TrajetoriaContextType>({
   setNodes: _ns => {},
   getNextNodeId: () => 0,
   encoder_host: '',
+  g0_speed: 10,
   setEncoder_host: () => {},
 });
 

@@ -157,6 +157,16 @@ class ActuatorApp(Flask):
         self.ws.emit("encoder_host", host)
         self.ws.emit("warn", f"IP do encoder alterado: {host}")
 
+    def set_g0_speed(self, s):
+        try:
+            s = float(s)
+            self.machine.g0_speed = s
+            self.ws.emit("g0_speed", s)
+            self.ws.emit("warn", f"Velocidade padrão alterada: {s} mm/s")
+
+        except Exception:
+            self.ws.emit("warn", f"Valor inválido para velocidade padrão: {s} mm/s")
+
     def get_status(self):
         pos = self.machine.get_position()
         self.__append_to_trajectory(time_ns(), *pos)

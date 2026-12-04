@@ -99,7 +99,7 @@ class MotorGcodeMachine(NullGcodeMachine):
         Returns false if movement was not finished
         Returns true if movement was finished
         """
-        return self.g1(x, y, 50)
+        return self.g1(x, y, self.g0_speed)
 
     def g1(self, x, y, s) -> bool:
         """
@@ -273,7 +273,7 @@ class MotorGcodeMachine(NullGcodeMachine):
         Returns false if calibration was not finished
         Returns true if calibration was finished
         """
-        if self.move(0, 0, 50, -30000) and self.move(50, -30000, 0, 0):
+        if self.move(0, 0, self.g0_speed, -30000) and self.move(self.g0_speed, -30000, 0, 0):
             # Verifica se o movimento foi pausado, o 2o move só é chamado se o primeiro não foi pausado
             self.calibrated = True
             self.curr_position_x = 0

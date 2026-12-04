@@ -16,6 +16,7 @@ import './app.css'
 export function App() {
   const [tab, setTab] = useState<number>(0);
   const [encoder_host, setEncoder_host] = useState<string>("virtual-encoder.local");
+  const [g0_speed, setG0_speed] = useState<number>(10);
 
   const [nodes, setNodes] = useState<Array<TrajetoriaNode>>(JSON.parse(localStorage.getItem("nodes") || "[]"));
   const [nextId, setNextId] = useState<number>(Math.max(...nodes.map(n => n.id)) + 1);
@@ -83,8 +84,8 @@ export function App() {
     });
 
     socket.on("encoder_host", (value: string) => setEncoder_host(value));
+    socket.on("g0_speed", (value: number) => setG0_speed(value));
 
-    socket.on("warn", (value: string) => sendToast(value, 5000));
 
     socket.on("new_trajectory_plot", timestamp => setLastTrajectory(timestamp));
 
@@ -95,8 +96,12 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    socket.on("warn", (value: string) => sendToast(value, 5000));
+  }, [sendToast]);
+
   return (
-    <TrajetoriaContext.Provider value={{ is_dirty, setIsDirty, nodes, setNodes: setNodesStorage, getNextNodeId, encoder_host, setEncoder_host }}>
+    <TrajetoriaContext.Provider value={{ is_dirty, setIsDirty, nodes, setNodes: setNodesStorage, getNextNodeId, encoder_host, setEncoder_host, g0_speed  }}>
       <div className="wrap">
         <div className={`toast-wrap toast-top ${status.connected === undefined || status.connected ? "" : "show"}`}>
           <div className="toast-content">

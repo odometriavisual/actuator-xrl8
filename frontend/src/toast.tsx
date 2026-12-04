@@ -8,6 +8,7 @@ export function useToast() {
 
   useEffect(() => {
     sendToast = (value: string, time: number) => {
+      console.log("sending toast")
       setToastData({ text: value, show: true });
 
       if (toast_timeout !== null) {

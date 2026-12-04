@@ -12,6 +12,17 @@
   }
 
   section {
+    &.subgrid2 {
+      display: grid;
+      grid-template-columns: 2fr 3fr;
+
+      label {
+        grid-area: auto / auto/ auto / span 2;
+        display: grid;
+        grid-template-columns: subgrid;
+      }
+    }
+
     span {
       font-size: 1.2em;
     }

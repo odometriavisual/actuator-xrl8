@@ -1,3 +1,4 @@
+from argparse import ArgumentParser
 from threading import Thread
 from time import sleep
 
@@ -16,7 +17,15 @@ from actuator_xrl8.actuator_app import ActuatorApp
 
 
 def main():
-    app = ActuatorApp()
+    parser = ArgumentParser()
+    parser.add_argument(
+        "-d", "--debug",
+        action="store_true"
+    )
+    args = parser.parse_args()
+
+    app = ActuatorApp(dl_dir="/tmp/dl/" if args.debug else "/home/pi/dl")
+
     ws = SocketIO(app, cors_allowed_origins="*")
     app.ws = ws
 

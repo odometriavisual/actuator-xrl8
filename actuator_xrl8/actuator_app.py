@@ -19,7 +19,7 @@ matplotlib.use("svg")
 
 
 class ActuatorApp(Flask):
-    def __init__(self):
+    def __init__(self, dl_dir):
         Flask.__init__(
             self,
             __name__,
@@ -27,7 +27,7 @@ class ActuatorApp(Flask):
             static_folder="../frontend/dist/assets",
         )
 
-        self.dl_dir = Path("/home/pi/trajetoria_dl")
+        self.dl_dir = Path(dl_dir)
         if not self.dl_dir.is_dir():
             self.dl_dir.mkdir()
 

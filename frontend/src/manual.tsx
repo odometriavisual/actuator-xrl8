@@ -87,7 +87,7 @@ export function Manual({ status, stepSize, setStepSize, target, setTarget }: Man
           <input type="number" step="0.2" value={stepSize} onChange={(e: any) => setStepSizeRound(parseFloat(e.target.value))} />
         </label>
         <label className="manual-speed">
-          <span>Velocidade (mm/ss):</span>
+          <span>Velocidade (mm/s):</span>
           <input type="number" step="0.2" value={speed} onChange={(e: any) => setSpeed(parseFloat(e.target.value))} />
         </label>
         <label className="manual-goto">

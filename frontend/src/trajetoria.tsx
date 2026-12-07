@@ -6,13 +6,13 @@ import { CommandType, find_last_movement_node_before, type Bounds, type Status, 
 import './trajetoria.css'
 import { useTrajetoria } from './trajetoria_context.tsx'
 import { nodes_to_gcode } from './gcode.tsx'
-import { useToast } from './toast.tsx'
 
 type TrajetoriaArgs = {
   status: Status,
   offset: { x: number, y: number },
   setOffset: Dispatch<StateUpdater<{ x: number, y: number }>>,
   bounds: Bounds,
+  sendToast: any,
 }
 
 function CommandArgs({ n, i, nodes, update_node }: { n: TrajetoriaNode, i: number, nodes: TrajetoriaNode[], update_node: any }) {
@@ -108,9 +108,8 @@ function CommandArgs({ n, i, nodes, update_node }: { n: TrajetoriaNode, i: numbe
 }
 
 
-export function Trajetoria({ status, offset, setOffset, bounds }: TrajetoriaArgs) {
+export function Trajetoria({ status, offset, setOffset, bounds, sendToast }: TrajetoriaArgs) {
   const rowDragIndex = useRef<number | null>(null);
-  const { sendToast } = useToast();
   const { is_dirty, setIsDirty, nodes, setNodes, getNextNodeId } = useTrajetoria();
 
   function add_node(e: Event) {

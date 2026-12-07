@@ -63,7 +63,7 @@ export function Settings({lastTrajectory}: SettingsArgsType) {
         <section class="subgrid2">
           <label>
             <span>IP do encoder </span>
-            <input type="text" onInput={ev => set_encoder_host((ev.target as any).value)} value={encoder_host} />
+            <input type="text" onChange={ev => set_encoder_host((ev.target as any).value)} value={encoder_host} />
           </label>
 
           <label>

@@ -97,6 +97,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    socket.removeAllListeners("warn");
     socket.on("warn", (value: string) => sendToast(value, 5000));
   }, [sendToast]);
 
@@ -124,7 +125,7 @@ export function App() {
           </div>
           {
             tab == 0 ?
-              <Trajetoria status={status} offset={offset} setOffset={setOffset} bounds={bounds} /> :
+              <Trajetoria status={status} offset={offset} setOffset={setOffset} bounds={bounds} sendToast={sendToast} /> :
               tab == 1 ?
                 <Manual status={status} stepSize={stepSize} setStepSize={setStepSizeRound} target={target} setTarget={setTargetRound} /> :
                 tab == 2 ?

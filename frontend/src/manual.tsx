@@ -52,7 +52,7 @@ export function Manual({ status, stepSize, setStepSize, target, setTarget }: Man
   function up() {
     const x = status.pos[0];
     const y = status.pos[1] - stepSize;
-    socket.emit("gcode", `G1 X${x} Y${y} ${speed}`)
+    socket.emit("gcode", `G1 X${x} Y${y} S${speed}`)
   }
 
   function down() {

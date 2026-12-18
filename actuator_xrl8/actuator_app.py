@@ -40,6 +40,7 @@ class ActuatorApp(Flask):
         self.machine = GcodeMachine()
         self.interpreter = None
         self.running = False
+        self.recording = False
         self.last_gcode = None
         self.pause_request = False
 
@@ -131,6 +132,7 @@ class ActuatorApp(Flask):
             target=self.__sample_trajectory, args=(stop_sampling,), daemon=True
         )
         sampler.start()
+        self.recording = True
 
         try:
             while status := self.interpreter.step():
@@ -149,6 +151,7 @@ class ActuatorApp(Flask):
 
             self.running = False
             self.__stop_recording_trajectory()
+            self.recording = False
 
     def __run(self):
         while True:
@@ -226,6 +229,7 @@ class ActuatorApp(Flask):
     def get_status(self):
         return {
             "running": self.is_running(),
+            "recording": self.recording,
             "gcode_loaded": self.is_trajectory_initialized(),
             "pos": self.machine.get_position(),
             "calibrated": self.is_calibrated(),

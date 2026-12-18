@@ -6,9 +6,11 @@ import { CommandType, find_last_movement_node_before, snap_coord, type Bounds, t
 import './trajetoria.css'
 import { useTrajetoria } from './trajetoria_context.tsx'
 import { nodes_to_gcode } from './gcode.tsx'
+import { Recording } from './recording.tsx'
 
 type TrajetoriaArgs = {
   status: Status,
+  lastTrajectory: string | null | undefined,
   bounds: Bounds,
   sendToast: any,
 }
@@ -106,7 +108,7 @@ function CommandArgs({ n, i, nodes, update_node }: { n: TrajetoriaNode, i: numbe
 }
 
 
-export function Trajetoria({ status, bounds, sendToast }: TrajetoriaArgs) {
+export function Trajetoria({ status, lastTrajectory, bounds, sendToast }: TrajetoriaArgs) {
   const rowDragIndex = useRef<number | null>(null);
   const { is_dirty, setIsDirty, nodes, setNodes, getNextNodeId } = useTrajetoria();
 
@@ -230,6 +232,7 @@ export function Trajetoria({ status, bounds, sendToast }: TrajetoriaArgs) {
 
   return (
     <>
+      <Recording status={status} lastTrajectory={lastTrajectory} />
       <div className="trajetoria">
         <div class="table">
           <div class="trow">

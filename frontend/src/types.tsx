@@ -28,6 +28,7 @@ export type TrajetoriaNode = { id: number; command: CommandData; };
 export type Status = {
   connected: boolean|undefined;
   running: boolean;
+  recording?: boolean;
   gcode_loaded: boolean;
   pos: Array<number>;
   calibrated: boolean;

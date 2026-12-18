@@ -25,7 +25,7 @@ export function App() {
   const [stepSize, setStepSize] = useState<number>(1);
   const [target, setTarget] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
 
-  const [lastTrajectory, setLastTrajectory] = useState<string | undefined>(undefined);
+  const [lastTrajectory, setLastTrajectory] = useState<string | null | undefined>(undefined);
 
   const {toastShow, toastText, sendToast} = useToast();
 
@@ -66,6 +66,7 @@ export function App() {
   const [status, setStatus] = useState<Status>({
     connected: undefined,
     running: false,
+    recording: false,
     gcode_loaded: false,
     pos: [0, 0],
     calibrated: false
@@ -124,11 +125,11 @@ export function App() {
           </div>
           {
             tab == 0 ?
-              <Trajetoria status={status} bounds={bounds} sendToast={sendToast} /> :
+              <Trajetoria status={status} lastTrajectory={lastTrajectory} bounds={bounds} sendToast={sendToast} /> :
               tab == 1 ?
                 <Manual status={status} stepSize={stepSize} setStepSize={setStepSizeRound} target={target} setTarget={setTargetRound} /> :
                 tab == 2 ?
-                  <Settings lastTrajectory={lastTrajectory} /> :
+                  <Settings /> :
                   null
           }
         </div>

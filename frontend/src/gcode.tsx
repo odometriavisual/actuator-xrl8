@@ -1,9 +1,9 @@
 import { CommandType, type TrajetoriaNode } from "./types";
 
-export function nodes_to_gcode(nodes: TrajetoriaNode[], offset: {x: number, y: number}) {
+export function nodes_to_gcode(nodes: TrajetoriaNode[]) {
   return nodes.map(n => {
-      const x = n.command.x + offset.x;
-      const y = n.command.y + offset.y;
+      const x = n.command.x;
+      const y = n.command.y;
 
       switch (n.command.type) {
         case CommandType.Iniciar:

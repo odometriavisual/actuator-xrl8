@@ -20,7 +20,6 @@ export function App() {
 
   const [nodes, setNodes] = useState<Array<TrajetoriaNode>>(JSON.parse(localStorage.getItem("nodes") || "[]"));
   const [nextId, setNextId] = useState<number>(Math.max(...nodes.map(n => n.id)) + 1);
-  const [offset, setOffset] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
   const [is_dirty, setIsDirty] = useState<boolean>(true);
 
   const [stepSize, setStepSize] = useState<number>(1);
@@ -125,7 +124,7 @@ export function App() {
           </div>
           {
             tab == 0 ?
-              <Trajetoria status={status} offset={offset} setOffset={setOffset} bounds={bounds} sendToast={sendToast} /> :
+              <Trajetoria status={status} bounds={bounds} sendToast={sendToast} /> :
               tab == 1 ?
                 <Manual status={status} stepSize={stepSize} setStepSize={setStepSizeRound} target={target} setTarget={setTargetRound} /> :
                 tab == 2 ?
@@ -133,7 +132,7 @@ export function App() {
                   null
           }
         </div>
-        <SvgWrap status={status} offset={offset} bounds={bounds} />
+        <SvgWrap status={status} bounds={bounds} />
 
         <PositionDisplay pos={status.pos} />
       </div>

@@ -1,4 +1,4 @@
-import { useRef, type Dispatch, type StateUpdater } from 'preact/hooks'
+import { useRef } from 'preact/hooks'
 import "bootstrap-icons/font/bootstrap-icons.css"
 
 import { socket } from './socket.tsx'
@@ -9,8 +9,6 @@ import { nodes_to_gcode } from './gcode.tsx'
 
 type TrajetoriaArgs = {
   status: Status,
-  offset: { x: number, y: number },
-  setOffset: Dispatch<StateUpdater<{ x: number, y: number }>>,
   bounds: Bounds,
   sendToast: any,
 }
@@ -108,7 +106,7 @@ function CommandArgs({ n, i, nodes, update_node }: { n: TrajetoriaNode, i: numbe
 }
 
 
-export function Trajetoria({ status, offset, setOffset, bounds, sendToast }: TrajetoriaArgs) {
+export function Trajetoria({ status, bounds, sendToast }: TrajetoriaArgs) {
   const rowDragIndex = useRef<number | null>(null);
   const { is_dirty, setIsDirty, nodes, setNodes, getNextNodeId } = useTrajetoria();
 
@@ -154,8 +152,8 @@ export function Trajetoria({ status, offset, setOffset, bounds, sendToast }: Tra
       let nodes = [...prev];
       nodes[i] = { ...node }
 
-      nodes[i].command.x = snap_coord(nodes[i].command.x, bounds.x0, bounds.x0 + bounds.width) - offset.x;
-      nodes[i].command.y = snap_coord(nodes[i].command.y, bounds.y0, bounds.y0 + bounds.height) - offset.y;
+      nodes[i].command.x = snap_coord(nodes[i].command.x, bounds.x0, bounds.x0 + bounds.width);
+      nodes[i].command.y = snap_coord(nodes[i].command.y, bounds.y0, bounds.y0 + bounds.height);
 
       setIsDirty(true);
       return nodes;
@@ -168,7 +166,7 @@ export function Trajetoria({ status, offset, setOffset, bounds, sendToast }: Tra
       return;
     }
 
-    const gcode = nodes_to_gcode(nodes, offset);
+    const gcode = nodes_to_gcode(nodes);
     socket.emit("gcode", gcode)
     setIsDirty(false);
   }
@@ -232,20 +230,6 @@ export function Trajetoria({ status, offset, setOffset, bounds, sendToast }: Tra
 
   return (
     <>
-      <table>
-        <thead>
-          <tr>
-            <th> Offset X </th>
-            <th> Offset Y </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th> <input type="number" step="0.2" value={offset.x} onInput={(e: any) => setOffset({ x: parseFloat(e.target.value), y: offset.y })} /> </th>
-            <th> <input type="number" step="0.2" value={offset.y} onInput={(e: any) => setOffset({ x: offset.x, y: parseFloat(e.target.value) })} /> </th>
-          </tr>
-        </tbody>
-      </table>
       <div className="trajetoria">
         <div class="table">
           <div class="trow">

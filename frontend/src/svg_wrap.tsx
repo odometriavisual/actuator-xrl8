@@ -6,11 +6,10 @@ import { useTrajetoria } from "./trajetoria_context.tsx";
 
 type SvgWrapArgs = {
   status: Status,
-  offset: { x: number, y: number },
   bounds: Bounds,
 }
 
-export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
+export function SvgWrap({ status, bounds }: SvgWrapArgs) {
   const dragInfo = useRef<any>(null);
   const { setIsDirty, nodes, setNodes, getNextNodeId } = useTrajetoria();
 
@@ -69,8 +68,8 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
     const pt = getSvgPoint(e);
     const move_nodes = nodes.filter(n => CommandType.is_movement(n.command.type));
     const last = move_nodes[move_nodes.length - 1] || { s: 50 };
-    const nx = snap_coord(pt.x - offset.x, bounds.x0, bounds.x0 + bounds.width) - offset.x;
-    const ny = snap_coord(pt.y - offset.y, bounds.y0, bounds.y0 + bounds.height) - offset.y;
+    const nx = snap_coord(pt.x, bounds.x0, bounds.x0 + bounds.width);
+    const ny = snap_coord(pt.y, bounds.y0, bounds.y0 + bounds.height);
 
     let next = { id: getNextNodeId(), command: { type: CommandType.Linear, x: nx, y: ny, s: last.command.s, p: 1000, r: 100, f: 10, e: 500, str: "" } };
 
@@ -85,8 +84,8 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
       dragInfo.current = {
         i,
         dragAll: e.ctrlKey || e.metaKey,
-        offsetX: nodes[i].command.x + offset.x - pt.x,
-        offsetY: nodes[i].command.y + offset.y - pt.y
+        offsetX: nodes[i].command.x - pt.x,
+        offsetY: nodes[i].command.y - pt.y
       };
       (e.target as Element).setPointerCapture(e.pointerId);
     }
@@ -96,8 +95,8 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
     if (!dragInfo.current) return;
     const { i, offsetX, offsetY, dragAll } = dragInfo.current;
     const pt = getSvgPoint(e);
-    const nx = snap_coord(pt.x + offsetX, bounds.x0, bounds.x0 + bounds.width) - offset.x;
-    const ny = snap_coord(pt.y + offsetY, bounds.y0, bounds.y0 + bounds.height) - offset.y;
+    const nx = snap_coord(pt.x + offsetX, bounds.x0, bounds.x0 + bounds.width);
+    const ny = snap_coord(pt.y + offsetY, bounds.y0, bounds.y0 + bounds.height);
 
     setNodes((ns: TrajetoriaNode[]) => {
       const copy = [...ns];
@@ -168,15 +167,15 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
               return make_arrow(
                 n.command.type,
                 n.command.r,
-                { ...prev, x: prev.command.x + offset.x, y: prev.command.y + offset.y },
-                { x: n.command.x + offset.x, y: n.command.y + offset.y },
+                { x: prev.command.x, y: prev.command.y },
+                { x: n.command.x, y: n.command.y },
               );
             })}
         </g>
         <g>
           {move_nodes.map((n: any) => (
             <g key={n[0].id} onPointerDown={e => onPointerDown(e, n[1])}>
-              <circle cx={n[0].command.x + offset.x} cy={n[0].command.y + offset.y} r={4.5}
+              <circle cx={n[0].command.x} cy={n[0].command.y} r={4.5}
                 fill="var(--on-surface-color)"
                 filter="url(#shadow)"
                 className={"grabbable " + (status.running ? "block" : "grab")} />

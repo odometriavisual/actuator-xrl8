@@ -84,6 +84,7 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
       const pt = getSvgPoint(e);
       dragInfo.current = {
         i,
+        dragAll: e.ctrlKey || e.metaKey,
         offsetX: nodes[i].command.x + offset.x - pt.x,
         offsetY: nodes[i].command.y + offset.y - pt.y
       };
@@ -93,7 +94,7 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
 
   const onPointerMove = (e: PointerEvent) => {
     if (!dragInfo.current) return;
-    const { i, offsetX, offsetY } = dragInfo.current;
+    const { i, offsetX, offsetY, dragAll } = dragInfo.current;
     const pt = getSvgPoint(e);
     const nx = Math.max(Math.min(Math.round((pt.x + offsetX) * 5) / 5, bounds.x0 + bounds.width), bounds.x0) - offset.x;
     const ny = Math.max(Math.min(Math.round((pt.y + offsetY) * 5) / 5, bounds.y0 + bounds.height), bounds.y0) - offset.y;
@@ -101,6 +102,29 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
     setNodes((ns: TrajetoriaNode[]) => {
       const copy = [...ns];
       const command_type = copy[i].command.type;
+
+      if (dragAll) {
+        // Shift every movement node by the same delta as the dragged node,
+        // clamping the delta so that all nodes stay within the bounds.
+        const movement = copy.filter(n => CommandType.is_movement(n.command.type));
+        let dx = nx - copy[i].command.x;
+        let dy = ny - copy[i].command.y;
+
+        const dxMin = Math.max(...movement.map(n => bounds.x0 - n.command.x));
+        const dxMax = Math.min(...movement.map(n => bounds.x0 + bounds.width - n.command.x));
+        const dyMin = Math.max(...movement.map(n => bounds.y0 - n.command.y));
+        const dyMax = Math.min(...movement.map(n => bounds.y0 + bounds.height - n.command.y));
+        dx = Math.max(dxMin, Math.min(dx, dxMax));
+        dy = Math.max(dyMin, Math.min(dy, dyMax));
+
+        for (const n of movement) {
+          n.command.x += dx;
+          n.command.y += dy;
+        }
+
+        setIsDirty(true);
+        return copy;
+      }
 
       if (command_type === CommandType.Arco_horario || command_type === CommandType.Arco_antihorario) {
         const { command: { x, y } } = find_last_movement_node_before(i, copy);

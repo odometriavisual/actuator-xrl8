@@ -2,7 +2,7 @@ import "bootstrap-icons/font/bootstrap-icons.css"
 import { useState, type Dispatch, type StateUpdater } from "preact/hooks";
 
 import { socket } from './socket';
-import type { Status } from './types.tsx';
+import { snap_coord, type Status } from './types.tsx';
 import './manual.css'
 
 type ManualParams = {
@@ -25,7 +25,7 @@ export function Manual({ status, stepSize, setStepSize, target, setTarget }: Man
   };
 
   function setStepSizeRound(value: number) {
-    value = Math.round(value * 5) / 5;
+    value = snap_coord(value);
     setStepSize(value);
   }
 

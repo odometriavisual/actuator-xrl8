@@ -40,6 +40,10 @@ export type Bounds = {
   height: number;
 };
 
+export function snap_coord(v: number, min = -Infinity, max = Infinity) {
+  return Math.max(Math.min(Math.round(v * 5) / 5, max), min);
+}
+
 export function find_last_movement_node_before(i: number, nodes: TrajetoriaNode[]) {
   let last_move_i = i - 1;
   while (last_move_i >= 0) {

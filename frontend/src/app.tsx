@@ -6,7 +6,7 @@ import { Manual } from './manual.tsx';
 import { Settings } from './settings.tsx';
 import { TrajetoriaContext } from './trajetoria_context.tsx';
 import { PositionDisplay } from './position_diplay.tsx';
-import { type TrajetoriaNode, CommandType, type Status } from './types.tsx';
+import { type TrajetoriaNode, CommandType, snap_coord, type Status } from './types.tsx';
 
 import { socket } from './socket.tsx';
 import { useToast } from './toast.tsx';
@@ -32,14 +32,14 @@ export function App() {
 
   const setStepSizeRound: Dispatch<StateUpdater<number>> = s => {
     const next_s = s instanceof Function ? s(stepSize) : s;
-    setStepSize(Math.round(next_s * 5) / 5);
+    setStepSize(snap_coord(next_s));
   };
 
   const setTargetRound: Dispatch<StateUpdater<{ x: number, y: number }>> = t => {
     const next_target = t instanceof Function ? t(target) : t;
 
-    const x = Math.round(next_target.x * 5) / 5
-    const y = Math.round(next_target.y * 5) / 5
+    const x = snap_coord(next_target.x)
+    const y = snap_coord(next_target.y)
     setTarget({ x, y });
   };
 

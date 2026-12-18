@@ -2,7 +2,7 @@ import { useRef, type Dispatch, type StateUpdater } from 'preact/hooks'
 import "bootstrap-icons/font/bootstrap-icons.css"
 
 import { socket } from './socket.tsx'
-import { CommandType, find_last_movement_node_before, type Bounds, type Status, type TrajetoriaNode } from './types.tsx'
+import { CommandType, find_last_movement_node_before, snap_coord, type Bounds, type Status, type TrajetoriaNode } from './types.tsx'
 import './trajetoria.css'
 import { useTrajetoria } from './trajetoria_context.tsx'
 import { nodes_to_gcode } from './gcode.tsx'
@@ -154,8 +154,8 @@ export function Trajetoria({ status, offset, setOffset, bounds, sendToast }: Tra
       let nodes = [...prev];
       nodes[i] = { ...node }
 
-      nodes[i].command.x = Math.max(Math.min(Math.round((nodes[i].command.x) * 5) / 5, bounds.x0 + bounds.width), bounds.x0) - offset.x;
-      nodes[i].command.y = Math.max(Math.min(Math.round((nodes[i].command.y) * 5) / 5, bounds.y0 + bounds.height), bounds.y0) - offset.y;
+      nodes[i].command.x = snap_coord(nodes[i].command.x, bounds.x0, bounds.x0 + bounds.width) - offset.x;
+      nodes[i].command.y = snap_coord(nodes[i].command.y, bounds.y0, bounds.y0 + bounds.height) - offset.y;
 
       setIsDirty(true);
       return nodes;

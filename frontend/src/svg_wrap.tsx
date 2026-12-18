@@ -1,6 +1,6 @@
 import { useRef } from "preact/hooks";
 
-import { CommandType, find_last_movement_node_before, type Bounds, type Status, type TrajetoriaNode } from './types.tsx';
+import { CommandType, find_last_movement_node_before, snap_coord, type Bounds, type Status, type TrajetoriaNode } from './types.tsx';
 import './svg_wrap.css'
 import { useTrajetoria } from "./trajetoria_context.tsx";
 
@@ -69,8 +69,8 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
     const pt = getSvgPoint(e);
     const move_nodes = nodes.filter(n => CommandType.is_movement(n.command.type));
     const last = move_nodes[move_nodes.length - 1] || { s: 50 };
-    const nx = Math.max(Math.min(Math.round((pt.x - offset.x) * 5) / 5, bounds.x0 + bounds.width), bounds.x0) - offset.x;
-    const ny = Math.max(Math.min(Math.round((pt.y - offset.y) * 5) / 5, bounds.y0 + bounds.height), bounds.y0) - offset.y;
+    const nx = snap_coord(pt.x - offset.x, bounds.x0, bounds.x0 + bounds.width) - offset.x;
+    const ny = snap_coord(pt.y - offset.y, bounds.y0, bounds.y0 + bounds.height) - offset.y;
 
     let next = { id: getNextNodeId(), command: { type: CommandType.Linear, x: nx, y: ny, s: last.command.s, p: 1000, r: 100, f: 10, e: 500, str: "" } };
 
@@ -96,16 +96,14 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
     if (!dragInfo.current) return;
     const { i, offsetX, offsetY, dragAll } = dragInfo.current;
     const pt = getSvgPoint(e);
-    const nx = Math.max(Math.min(Math.round((pt.x + offsetX) * 5) / 5, bounds.x0 + bounds.width), bounds.x0) - offset.x;
-    const ny = Math.max(Math.min(Math.round((pt.y + offsetY) * 5) / 5, bounds.y0 + bounds.height), bounds.y0) - offset.y;
+    const nx = snap_coord(pt.x + offsetX, bounds.x0, bounds.x0 + bounds.width) - offset.x;
+    const ny = snap_coord(pt.y + offsetY, bounds.y0, bounds.y0 + bounds.height) - offset.y;
 
     setNodes((ns: TrajetoriaNode[]) => {
       const copy = [...ns];
       const command_type = copy[i].command.type;
 
       if (dragAll) {
-        // Shift every movement node by the same delta as the dragged node,
-        // clamping the delta so that all nodes stay within the bounds.
         const movement = copy.filter(n => CommandType.is_movement(n.command.type));
         let dx = nx - copy[i].command.x;
         let dy = ny - copy[i].command.y;
@@ -118,8 +116,8 @@ export function SvgWrap({ status, offset, bounds }: SvgWrapArgs) {
         dy = Math.max(dyMin, Math.min(dy, dyMax));
 
         for (const n of movement) {
-          n.command.x += dx;
-          n.command.y += dy;
+          n.command.x = snap_coord(n.command.x + dx, bounds.x0, bounds.x0 + bounds.width);
+          n.command.y = snap_coord(n.command.y + dy, bounds.y0, bounds.y0 + bounds.height);
         }
 
         setIsDirty(true);

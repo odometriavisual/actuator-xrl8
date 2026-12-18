@@ -1,5 +1,6 @@
 from datetime import datetime
 from pathlib import Path
+from queue import Queue
 from threading import Event, Lock, Thread
 from time import time_ns
 
@@ -48,8 +49,7 @@ class ActuatorApp(Flask):
         self.recorded_trajectory_y = []
         self.recorded_trajectory_figure = plt.figure(figsize=(5, 5))
 
-        self.play_event = Event()
-        self.play_event.clear()
+        self.worker_queue = Queue()
         Thread(target=self.__run, daemon=True).start()
 
     def __start_recording_trajectory(self):
@@ -98,41 +98,74 @@ class ActuatorApp(Flask):
         self.ws.emit("new_trajectory_plot", timestamp)
         self.last_trajectory_ts = timestamp
 
+    def __step(self):
+        if self.interpreter is None:
+            return
+
+        self.running = True
+        try:
+            if (status := self.interpreter.step()) and status is not True:
+                print(f"{status}")
+                self.ws.emit("warn", status)
+
+            if self.interpreter.is_finished():
+                self.interpreter = None
+        finally:
+            self.running = False
+
+    def __initialize(self, gcode_src):
+        self.interpreter = GcodeInterpreter(gcode_src, self.machine)
+        self.pause_request = False
+        self.__step()
+
+    def __play(self):
+        if self.interpreter is None:
+            return
+
+        self.__start_recording_trajectory()
+        self.running = True
+        self.pause_request = False
+
+        stop_sampling = Event()
+        sampler = Thread(
+            target=self.__sample_trajectory, args=(stop_sampling,), daemon=True
+        )
+        sampler.start()
+
+        try:
+            while status := self.interpreter.step():
+                if status is not True:
+                    print(f"{status}")
+                    self.ws.emit("warn", status)
+                    break
+                if self.pause_request:
+                    break
+        finally:
+            stop_sampling.set()
+            sampler.join()
+
+            if self.interpreter is not None and self.interpreter.is_finished():
+                self.interpreter = None
+
+            self.running = False
+            self.__stop_recording_trajectory()
+
     def __run(self):
         while True:
-            self.play_event.wait()
-            self.play_event.clear()
-
-            if self.interpreter is None:
-                continue
-
-            self.__start_recording_trajectory()
-            self.running = True
-            self.pause_request = False
-
-            stop_sampling = Event()
-            sampler = Thread(
-                target=self.__sample_trajectory, args=(stop_sampling,), daemon=True
-            )
-            sampler.start()
+            action, payload = self.worker_queue.get()
 
             try:
-                while status := self.interpreter.step():
-                    if status is not True:
-                        print(f"{status}")
-                        self.ws.emit("warn", status)
-                        break
-                    if self.pause_request:
-                        break
-            finally:
-                stop_sampling.set()
-                sampler.join()
-
-                if self.interpreter is not None and self.interpreter.is_finished():
-                    self.interpreter = None
-
+                if action == "initialize":
+                    self.__initialize(payload)
+                elif action == "step":
+                    self.__step()
+                elif action == "play":
+                    self.__play()
+            except Exception as e:  # noqa: BLE001
+                print(f"worker error: {e}")
                 self.running = False
-                self.__stop_recording_trajectory()
+                if self.ws is not None:
+                    self.ws.emit("warn", f"Erro ao executar comando: {e}")
 
     def is_running(self):
         return self.running
@@ -144,32 +177,28 @@ class ActuatorApp(Flask):
         return self.interpreter is not None
 
     def initialize_trajectory(self, gcode_src):
-        self.running = True
-        self.interpreter = GcodeInterpreter(gcode_src, self.machine)
-        self.interpreter.step()
-        self.running = False
+        if not gcode_src:
+            return
+
         self.last_gcode = gcode_src
-        self.pause_request = False
+        self.worker_queue.put(("initialize", gcode_src))
 
     def reinitialize_last_trajectory(self):
         self.initialize_trajectory(self.last_gcode)
 
     def step(self):
-        self.running = True
+        if self.interpreter is None:
+            return
 
-        if (status := self.interpreter.step()) and status is not True:
-            print(f"{status}")
-            self.ws.emit("warn", status)
-
-        if self.interpreter.is_finished():
-            self.interpreter = None
-        self.running = False
+        self.worker_queue.put(("step", None))
 
     def play(self):
-        self.play_event.set()
+        if self.interpreter is None:
+            return
+
+        self.worker_queue.put(("play", None))
 
     def pause(self):
-        self.play_event.clear()
         self.machine.pause()
         self.pause_request = True
 

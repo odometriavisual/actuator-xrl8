@@ -1,6 +1,6 @@
 from datetime import datetime
 from pathlib import Path
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from time import time_ns
 
 import matplotlib
@@ -19,13 +19,15 @@ matplotlib.use("svg")
 
 
 class ActuatorApp(Flask):
-    def __init__(self, dl_dir):
+    def __init__(self, dl_dir, recorded_trajectory_sample_interval=1/100):
         Flask.__init__(
             self,
             __name__,
             static_url_path="/assets",
             static_folder="../frontend/dist/assets",
         )
+
+        self.recorded_trajectory_sample_interval = recorded_trajectory_sample_interval
 
         self.dl_dir = Path(dl_dir)
         if not self.dl_dir.is_dir():
@@ -40,46 +42,59 @@ class ActuatorApp(Flask):
         self.last_gcode = None
         self.pause_request = False
 
-        self.trajectory_timestamps = []
-        self.trajectory_x = []
-        self.trajectory_y = []
-        self.trajectory_figure = plt.figure(figsize=(5, 5))
+        self.recorded_trajectory_lock = Lock()
+        self.recorded_trajectory_timestamps = []
+        self.recorded_trajectory_x = []
+        self.recorded_trajectory_y = []
+        self.recorded_trajectory_figure = plt.figure(figsize=(5, 5))
 
         self.play_event = Event()
         self.play_event.clear()
         Thread(target=self.__run, daemon=True).start()
 
     def __start_recording_trajectory(self):
-        self.trajectory_timestamps = []
-        self.trajectory_x = []
-        self.trajectory_y = []
-        self.trajectory_figure.clear()
+        with self.recorded_trajectory_lock:
+            self.recorded_trajectory_timestamps = []
+            self.recorded_trajectory_x = []
+            self.recorded_trajectory_y = []
 
-    def __append_to_trajectory(self, ts, x, y):
-        self.trajectory_timestamps.append(ts)
-        self.trajectory_x.append(x)
-        self.trajectory_y.append(y)
+        self.recorded_trajectory_figure.clear()
+
+    def __sample_trajectory(self, stop: Event):
+        while True:
+            x, y = self.machine.get_position()
+
+            with self.recorded_trajectory_lock:
+                self.recorded_trajectory_timestamps.append(time_ns())
+                self.recorded_trajectory_x.append(x)
+                self.recorded_trajectory_y.append(y)
+
+            if stop.wait(self.recorded_trajectory_sample_interval):
+                return
 
     def __stop_recording_trajectory(self):
+        with self.recorded_trajectory_lock:
+            timestamps = self.recorded_trajectory_timestamps
+            x = self.recorded_trajectory_x
+            y = self.recorded_trajectory_y
+
         timestamp = datetime.now().strftime("%Y%m%dT%H%M%S")  # noqa: DTZ005
 
         np.savez(
             self.dl_dir / f"gravacao-{timestamp}.npz",
-            timestamp=self.trajectory_timestamps,
-            x=self.trajectory_x,
-            y=self.trajectory_y,
+            timestamp=timestamps,
+            x=x,
+            y=y,
         )
 
-        ax = self.trajectory_figure.add_subplot()
+        ax = self.recorded_trajectory_figure.add_subplot()
         ax.axis("equal")
         ax.grid(True)
         ax.set_aspect("equal")
         ax.invert_yaxis()
+        ax.plot(x, y)
 
-        min_len = min(len(self.trajectory_x), len(self.trajectory_y))
-        ax.plot(self.trajectory_x[:min_len], self.trajectory_y[:min_len])
-
-        self.trajectory_figure.savefig(self.dl_dir / f"gravacao-{timestamp}.jpg")
+        self.recorded_trajectory_figure.savefig(self.dl_dir / f"gravacao-{timestamp}.jpg")
         self.ws.emit("new_trajectory_plot", timestamp)
         self.last_trajectory_ts = timestamp
 
@@ -88,11 +103,20 @@ class ActuatorApp(Flask):
             self.play_event.wait()
             self.play_event.clear()
 
-            if self.interpreter is not None:
-                self.__start_recording_trajectory()
-                self.running = True
-                self.pause_request = False
+            if self.interpreter is None:
+                continue
 
+            self.__start_recording_trajectory()
+            self.running = True
+            self.pause_request = False
+
+            stop_sampling = Event()
+            sampler = Thread(
+                target=self.__sample_trajectory, args=(stop_sampling,), daemon=True
+            )
+            sampler.start()
+
+            try:
                 while status := self.interpreter.step():
                     if status is not True:
                         print(f"{status}")
@@ -100,12 +124,15 @@ class ActuatorApp(Flask):
                         break
                     if self.pause_request:
                         break
+            finally:
+                stop_sampling.set()
+                sampler.join()
 
-                if self.interpreter.is_finished():
+                if self.interpreter is not None and self.interpreter.is_finished():
                     self.interpreter = None
 
-                self.__stop_recording_trajectory()
                 self.running = False
+                self.__stop_recording_trajectory()
 
     def is_running(self):
         return self.running
@@ -168,12 +195,9 @@ class ActuatorApp(Flask):
             self.ws.emit("warn", f"Valor inválido para velocidade padrão: {s} mm/s")
 
     def get_status(self):
-        pos = self.machine.get_position()
-        self.__append_to_trajectory(time_ns(), *pos)
-
         return {
             "running": self.is_running(),
             "gcode_loaded": self.is_trajectory_initialized(),
-            "pos": pos,
+            "pos": self.machine.get_position(),
             "calibrated": self.is_calibrated(),
         }

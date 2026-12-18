@@ -183,6 +183,20 @@ class ActuatorApp(Flask):
         if not gcode_src:
             return
 
+        if self.machine.encoder.acquisition_active:
+            if not self.machine.m1001():
+                if self.ws is not None:
+                    self.ws.emit(
+                        "warn",
+                        "Não foi possível parar aquisição no encoder! Verifique o estado do encoder",
+                    )
+                return
+            if self.ws is not None:
+                self.ws.emit(
+                    "warn",
+                    "Aquisição em andamento no encoder! Ela foi finalizada para preparar a nova trajetória",
+                )
+
         self.last_gcode = gcode_src
         self.worker_queue.put(("initialize", gcode_src))
 

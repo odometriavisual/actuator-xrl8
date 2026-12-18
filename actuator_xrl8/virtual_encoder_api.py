@@ -4,6 +4,7 @@ import requests
 class EncoderApi:
     def __init__(self, host):
         self.host = host
+        self.acquisition_active = False
 
     def start_acquisition(self, pulses_per_second: int, reason: str):
         """
@@ -16,6 +17,7 @@ class EncoderApi:
                 f"http://{self.host}/start_acquisition/{pulses_per_second}/{reason}",
                 timeout=1,
             )
+            self.acquisition_active = True
             return True
         except requests.RequestException:
             return False
@@ -26,6 +28,7 @@ class EncoderApi:
         """
         try:
             requests.post(f"http://{self.host}/stop_acquisition", timeout=1)
+            self.acquisition_active = False
             return True
         except requests.RequestException:
             return False
